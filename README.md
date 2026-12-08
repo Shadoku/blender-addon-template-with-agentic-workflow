@@ -28,6 +28,18 @@ The panel is in the 3D view's sidebar (N), tab **Grappler**.
    game's eye is, looking as the game does, at the arms' vertical field of view.
    The numbers come from the game's check, by the model's `camera_plane` quad or,
    without one, the game's eye rule.
+   **Add Quad and Hand Bounds**, under it, adds the three meshes the game reads from
+   a player model by name (the game's `docs/player-model.md`, "The quad" and "The
+   bounds"): `camera_plane`, the screen's rectangle with its front toward the eye,
+   and `hand_bounds_l` and `hand_bounds_r`, closed meshes drawn as wire marking
+   where each hand on a rope may go. They are the placeholder model's shapes, and
+   stand before the Grappler Eye camera as the placeholder's stand before its eye,
+   so a model exported with them puts the game's eye where the camera is (move the
+   camera first to frame the view elsewhere). Without the camera they stand where
+   they are in the placeholder. Each is an unparented object with its vertices in
+   place, in the armature's collection; a name already in the file is skipped, so
+   on the placeholder itself, whose own helpers come in with Set Up Scene, delete
+   those first.
 2. **Bring in a clip**: pick a **Source** file (any `.glb`, `.fbx` or `.clips` the
    game reads, in any rig it knows) and press the refresh button to list its
    clips; choose the **Clip**, the **Bones** that take its motion (arms, arm_l,
@@ -50,9 +62,9 @@ The panel is in the 3D view's sidebar (N), tab **Grappler**.
    its problems and warnings.
 
 Every button is an operator (`bpy.ops.grappler_animations.set_up_scene`,
-`read_clips`, `bring_in_clip`, `export_clips`, `check`), and each takes the
-project folder and Godot binary as properties (`project`, `godot`), so it runs
-from a script.
+`add_view_helpers`, `read_clips`, `bring_in_clip`, `export_clips`, `check`), and each
+that runs the game's tools takes the project folder and Godot binary as properties
+(`project`, `godot`), so it runs from a script.
 
 Only CC0 clips or the project's own may be committed to the game; a clip tweaked
 from another source is still that source's data (the game's

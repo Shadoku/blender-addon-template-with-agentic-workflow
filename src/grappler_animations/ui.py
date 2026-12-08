@@ -30,6 +30,7 @@ class GRAPPLER_ANIMATIONS_PT_sidebar(Panel):
         box.label(text="Scene", icon="SCENE_DATA")
         box.prop(settings, "model")
         box.operator(operators.GRAPPLER_ANIMATIONS_OT_set_up_scene.bl_idname, icon="OUTLINER_OB_CAMERA")
+        box.operator(operators.GRAPPLER_ANIMATIONS_OT_add_view_helpers.bl_idname, icon="MESH_PLANE")
         box.prop_search(settings, "armature", bpy.data, "objects")
 
         box = layout.box()

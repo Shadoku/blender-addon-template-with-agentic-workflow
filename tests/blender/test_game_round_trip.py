@@ -222,3 +222,52 @@ def test_export_reads_back_in_the_game_with_the_same_keys(addon, tools, tmp_path
         assert len(game_export[bone]) == len(keys), bone
         worst = max(quaternion_angle(a, b) for a, b in zip(keys, game_export[bone], strict=True))
         assert worst < MOST_DEGREES, f"{bone} differs by {worst} degrees as the game reads it"
+
+
+def test_added_helpers_export_to_a_quad_the_game_reads_where_the_camera_is(
+    addon, tools, tmp_path: Path
+) -> None:
+    set_up(addon)
+    # The placeholder's own helpers come in with the model (camera_plane, hand_bounds_l and, since
+    # the game named it, hand_bounds_r; before that a stray hand_bounds_l.001): remove them so
+    # that the operator adds its own.
+    imported = sorted(
+        ob.name for ob in bpy.data.objects if ob.name.startswith(("camera_plane", "hand_bounds_"))
+    )
+    assert {"camera_plane", "hand_bounds_l"} <= set(imported)
+    addon.operators.remove_objects([bpy.data.objects[name] for name in imported])
+    bpy.context.view_layer.update()
+    shipped = run(tools, tools.check_command(GODOT, PROJECT))["view"]
+
+    assert bpy.ops.grappler_animations.add_view_helpers() == {"FINISHED"}
+    assert {"camera_plane", "hand_bounds_l", "hand_bounds_r"} <= set(bpy.data.objects.keys())
+
+    # The whole model with the helpers, as an artist would export it (the extension exports clips only).
+    model = tmp_path / "with_helpers.glb"
+    result = bpy.ops.export_scene.gltf(
+        filepath=str(model),
+        export_format="GLB",
+        use_selection=False,
+        export_animations=False,
+        export_skins=True,
+        export_cameras=False,
+        export_lights=False,
+        export_yup=True,
+    )
+    assert result == {"FINISHED"}
+
+    report = run(tools, tools.check_command(GODOT, PROJECT, str(model)))
+    assert report["problems"] == []
+    helper_words = ("quad", "camera_plane", "hand_bounds", "bounds")
+    assert [w for w in report["warnings"] if any(word in w for word in helper_words)] == []
+    quad = report["view"]["quad"]
+    assert quad is not None, "the game reads the exported camera_plane as a quad"
+    for key in ("middle", "toward_eye", "up", "right"):
+        assert quad[key] == pytest.approx(shipped["quad"][key], abs=1e-3), key
+    assert quad["height"] == pytest.approx(shipped["quad"]["height"], abs=1e-3)
+    assert quad["width"] == pytest.approx(shipped["quad"]["width"], abs=1e-3)
+    assert report["view"]["eye"] == pytest.approx(shipped["eye"], abs=1e-3)
+    # And where the Grappler Eye camera is, turned back to the model's axes.
+    camera = bpy.data.objects[addon.operators.CAMERA_NAME]
+    x, y, z = camera.matrix_world.translation
+    assert report["view"]["eye"] == pytest.approx([x, z, -y], abs=1e-3)

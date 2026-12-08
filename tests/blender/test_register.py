@@ -29,7 +29,7 @@ def test_disable_then_enable_round_trip(addon) -> None:
 
     assert hasattr(bpy.types.Scene, scene_attr)
     assert hasattr(bpy.types.Action, action_attr)
-    for name in ("set_up_scene", "read_clips", "bring_in_clip", "export_clips", "check"):
+    for name in ("set_up_scene", "add_view_helpers", "read_clips", "bring_in_clip", "export_clips", "check"):
         assert getattr(bpy.ops.grappler_animations, name).idname_py() == f"grappler_animations.{name}"
 
 

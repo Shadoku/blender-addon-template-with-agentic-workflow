@@ -160,10 +160,15 @@ src/grappler_animations/    the extension package (this is what gets zipped)
   core/view.py              check_animations' view as a camera: camera_from_view() (the
                             placement's inverse turned from glTF's axes to Blender's),
                             to_blender()
-  operators.py              the five operators (set_up_scene, read_clips, bring_in_clip,
-                            export_clips, check) and their Blender steps: tool_paths,
+  core/view_helpers.py      the quad and hand bounds the game reads (camera_plane,
+                            hand_bounds_l, hand_bounds_r), the placeholder's, held in the
+                            eye's frame (the camera's local axes); the block between its
+                            GENERATED markers written by tools/extract_view_helpers.py
+  operators.py              the six operators (set_up_scene, add_view_helpers, read_clips,
+                            bring_in_clip, export_clips, check) and their Blender steps: tool_paths,
                             import_glb, remove_objects, armature_actions, chosen_actions,
-                            export_actions (a scene of its own, EXPORT_SETTINGS), place_camera
+                            export_actions (a scene of its own, EXPORT_SETTINGS), place_camera,
+                            add_view_helpers
   properties.py             the panel's settings (a PropertyGroup on Scene) and the export
                             choice on bpy.types.Action
   ui.py                     the sidebar panel (View3D > Sidebar > Grappler), draw() only
@@ -178,6 +183,8 @@ tools/check.py              the one command to verify the project
 tools/blender_bootstrap.py  runs inside Blender: isolate prefs, mount src/ as a repo, run pytest
 tools/lint_addon.py         Blender-specific static rules (BA001-BA013)
 tools/install_blender.sh    downloads the pinned Blender into ~/.cache/blender
+tools/extract_view_helpers.py  writes core/view_helpers.py's shapes from a player model GLB
+                            (plain Python): `python3 tools/extract_view_helpers.py <player.glb>`
 tools/new_addon.py          renamed the template into this add-on (run once; kept with the tooling)
 docs/pitfalls.md            why each rule and convention exists, with sources
 docs/testing.md             what headless Blender can and cannot verify

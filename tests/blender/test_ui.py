@@ -15,6 +15,7 @@ def test_sidebar_panel_draws_without_a_model(addon, recording_layout) -> None:
     operators = {call[1][0] for call in drawn(recording_layout, "operator")}
     assert operators == {
         "grappler_animations.set_up_scene",
+        "grappler_animations.add_view_helpers",
         "grappler_animations.check",
         "grappler_animations.read_clips",
         "grappler_animations.bring_in_clip",

@@ -24,7 +24,7 @@ from bpy.types import Operator
 from bpy_extras import anim_utils
 from mathutils import Matrix
 
-from .core import godot_tools, view
+from .core import godot_tools, view, view_helpers
 from .core.godot_tools import ToolError
 from .preferences import get_prefs
 from .properties import (
@@ -235,6 +235,52 @@ def place_camera(scene: bpy.types.Scene, armature: bpy.types.Object, view_report
     return camera
 
 
+def add_view_helpers(context: bpy.types.Context) -> tuple[list[str], list[str], bool]:
+    """Add the game's quad and hand bounds (core/view_helpers.py) as mesh objects: the names
+    added, the names skipped because an object of that exact name exists, and whether they
+    were placed by the Grappler Eye camera.
+
+    With the camera they stand before it as the placeholder's stand before its eye, so the
+    game, working the eye out from the exported quad, finds it where the camera is; without
+    it they stand as in the placeholder's model space, in Blender's axes. Each object has an
+    identity transform and no parent (its vertices in world space), so it stays where it is
+    put however the camera moves after, and goes in the model's armature's collection, else
+    the scene's.
+    """
+    camera = bpy.data.objects.get(CAMERA_NAME)
+    by_camera = camera is not None and camera.type == "CAMERA"
+    if by_camera:
+        rows = [list(row) for row in camera.matrix_world]
+        shapes = {
+            name: view_helpers.transformed(shape, rows) for name, shape in view_helpers.helpers().items()
+        }
+    else:
+        eye, right, up, back = (view.to_blender(v) for v in view_helpers.placeholder_frame())
+        shapes = {
+            name: view_helpers.in_frame(shape, eye, right, up, back)
+            for name, shape in view_helpers.helpers().items()
+        }
+    armature = bpy.data.objects.get(get_settings(context).armature)
+    if armature is not None and armature.type == "ARMATURE" and armature.users_collection:
+        collection = armature.users_collection[0]
+    else:
+        collection = context.scene.collection
+    added, skipped = [], []
+    for name, shape in shapes.items():
+        if name in bpy.data.objects:
+            skipped.append(name)
+            continue
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata([tuple(v) for v in shape.vertices], [], [tuple(t) for t in shape.triangles])
+        mesh.update()
+        ob = bpy.data.objects.new(name, mesh)
+        if name != view_helpers.QUAD_NAME:
+            ob.display_type = "WIRE"  # the bounds are regions to look through, not surfaces
+        collection.objects.link(ob)
+        added.append(name)
+    return added, skipped, by_camera
+
+
 # --------------------------------------------------------------------------- operators
 class GRAPPLER_ANIMATIONS_OT_set_up_scene(Operator):
     bl_idname = "grappler_animations.set_up_scene"
@@ -278,6 +324,26 @@ class GRAPPLER_ANIMATIONS_OT_set_up_scene(Operator):
         self.report(
             {"INFO"}, f"Set up {armature.name}: {len(settings.messages)} messages from the game's check"
         )
+        return {"FINISHED"}
+
+
+class GRAPPLER_ANIMATIONS_OT_add_view_helpers(Operator):
+    bl_idname = "grappler_animations.add_view_helpers"
+    bl_label = "Add Quad and Hand Bounds"
+    bl_description = (
+        "Add the camera_plane quad and the hand_bounds_l and hand_bounds_r meshes the game reads, "
+        "standing before the Grappler Eye camera as the placeholder model's stand before its eye"
+    )
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context: bpy.types.Context) -> set[str]:
+        added, skipped, by_camera = add_view_helpers(context)
+        parts = [f"Added {', '.join(added)}" if added else "Added nothing"]
+        if skipped:
+            parts.append(f"skipped {', '.join(skipped)} (already in the file)")
+        if added and not by_camera:
+            parts.append(f"no {CAMERA_NAME} camera, so placed as in the placeholder model")
+        self.report({"INFO"}, "; ".join(parts))
         return {"FINISHED"}
 
 
@@ -477,6 +543,7 @@ class GRAPPLER_ANIMATIONS_OT_check(Operator):
 
 CLASSES: tuple[type, ...] = (
     GRAPPLER_ANIMATIONS_OT_set_up_scene,
+    GRAPPLER_ANIMATIONS_OT_add_view_helpers,
     GRAPPLER_ANIMATIONS_OT_read_clips,
     GRAPPLER_ANIMATIONS_OT_bring_in_clip,
     GRAPPLER_ANIMATIONS_OT_export_clips,
