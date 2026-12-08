@@ -16,14 +16,14 @@ license = ["SPDX:GPL-3.0-or-later"]
 copyright = ["2026 Shadoku"]
 
 # Optional: website = "https://example.com/grappler_animations"
-# Optional: tags = ["Object"]  (must come from Blender's fixed tag list)
 # Optional: platforms = ["windows-x64", "macos-arm64", "linux-x64"]
 # Optional: wheels = ["./wheels/some_dep-1.0-py3-none-any.whl"]
 
+tags = ["Animation", "Import-Export"]
+
 # Declare what the add-on needs; tools/lint_addon.py checks imports against this.
-# [permissions]
-# network = "Fetch presets from the project website"
-# files = "Import and export preset files"
+[permissions]
+files = "Run the game's tools, read clips and write animation files"
 
 [build]
 paths_exclude_pattern = [
