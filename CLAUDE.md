@@ -71,13 +71,13 @@ Never say a change works without a passing check. If you cannot run Blender
   `load_core_module("name")` (see `test_spacing.py`), never through `bpy`.
 - `tests/blender/test_*.py`: pytest running inside Blender with the add-on
   already enabled. Fixtures from `conftest.py`:
-  - `addon`: the live package (`addon.operators.MY_ADDON_OT_space_evenly`).
-    Never hard-code `bl_ext.dev.my_addon`; read `ADDON_MODULE` from the environment.
+  - `addon`: the live package (`addon.operators.GRAPPLER_ANIMATIONS_OT_space_evenly`).
+    Never hard-code `bl_ext.dev.grappler_animations`; read `ADDON_MODULE` from the environment.
   - `clean_scene` (autouse): wipes datablocks and resets the add-on's settings
     between tests without reloading a file.
   - `make_object(name, location, select)`: an empty linked to the scene collection.
   - `recording_layout`: a fake `UILayout` so `Panel.draw()` can be executed.
-- Call operators as `bpy.ops.my_addon.space_evenly()` and assert on
+- Call operators as `bpy.ops.grappler_animations.space_evenly()` and assert on
   `{"FINISHED"}` plus the resulting data. Check `poll()` separately.
 - Any `Traceback`, RNA `Error:` or `register_class` warning printed during a test
   fails that test even when its assertions pass.

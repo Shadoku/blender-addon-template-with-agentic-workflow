@@ -54,7 +54,7 @@ operators read `context.selected_objects` / `bpy.data` directly, and
 
 An extension imports as `bl_ext.<repository>.<id>`; the repository part
 differs per installation (`user_default`, `blender_org`, a custom repo, our
-`dev`). `import my_addon` or `preferences.addons["my_addon"]` raises
+`dev`). `import grappler_animations` or `preferences.addons["grappler_animations"]` raises
 `ModuleNotFoundError` / `KeyError` for users even though it worked in your
 checkout. Guardrails: BA004 (relative imports only), BA006 (`__package__` for
 preferences), and the `package` stage installs the real zip.

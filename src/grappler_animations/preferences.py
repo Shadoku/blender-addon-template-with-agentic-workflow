@@ -11,7 +11,7 @@ from bpy.props import BoolProperty
 from bpy.types import AddonPreferences
 
 
-class MY_ADDON_Preferences(AddonPreferences):
+class GRAPPLER_ANIMATIONS_Preferences(AddonPreferences):
     bl_idname = __package__
 
     report_results: BoolProperty(
@@ -24,8 +24,8 @@ class MY_ADDON_Preferences(AddonPreferences):
         self.layout.prop(self, "report_results")
 
 
-CLASSES: tuple[type, ...] = (MY_ADDON_Preferences,)
+CLASSES: tuple[type, ...] = (GRAPPLER_ANIMATIONS_Preferences,)
 
 
-def get_prefs(context: bpy.types.Context) -> MY_ADDON_Preferences:
+def get_prefs(context: bpy.types.Context) -> GRAPPLER_ANIMATIONS_Preferences:
     return context.preferences.addons[__package__].preferences

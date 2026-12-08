@@ -1,11 +1,11 @@
 schema_version = "1.0.0"
 
 # Unique identifier; must match this directory's name. Lowercase, underscores.
-id = "my_addon"
+id = "grappler_animations"
 version = "0.1.0"
-name = "My Addon"
-tagline = "Template add-on with a headless test loop"
-maintainer = "Your Name <you@example.com>"
+name = "Grappler Animations"
+tagline = "Prepare player animation clips for the Grappler game"
+maintainer = "Shadoku"
 type = "add-on"
 
 # Supported Blender range: 5.3 only (what CI runs).
@@ -13,9 +13,9 @@ blender_version_min = "5.3.0"
 
 # SPDX identifiers; add-ons that import bpy and are distributed must be GPL-compatible.
 license = ["SPDX:GPL-3.0-or-later"]
-copyright = ["2026 Your Name"]
+copyright = ["2026 Shadoku"]
 
-# Optional: website = "https://example.com/my_addon"
+# Optional: website = "https://example.com/grappler_animations"
 # Optional: tags = ["Object"]  (must come from Blender's fixed tag list)
 # Optional: platforms = ["windows-x64", "macos-arm64", "linux-x64"]
 # Optional: wheels = ["./wheels/some_dep-1.0-py3-none-any.whl"]

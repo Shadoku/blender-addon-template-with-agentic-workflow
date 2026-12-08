@@ -23,8 +23,8 @@ def selected_objects(context: bpy.types.Context) -> list[bpy.types.Object]:
     return list(context.selected_objects)
 
 
-class MY_ADDON_OT_space_evenly(Operator):
-    bl_idname = "my_addon.space_evenly"
+class GRAPPLER_ANIMATIONS_OT_space_evenly(Operator):
+    bl_idname = "grappler_animations.space_evenly"
     bl_label = "Space Evenly"
     bl_description = "Move the selected objects so they sit an equal distance apart"
     bl_options = {"REGISTER", "UNDO"}
@@ -47,7 +47,7 @@ class MY_ADDON_OT_space_evenly(Operator):
         return {"FINISHED"}
 
 
-CLASSES: tuple[type, ...] = (MY_ADDON_OT_space_evenly,)
+CLASSES: tuple[type, ...] = (GRAPPLER_ANIMATIONS_OT_space_evenly,)
 
 
 def register_keymaps() -> None:
@@ -57,7 +57,12 @@ def register_keymaps() -> None:
         return
     km = kc.keymaps.new(name="3D View", space_type="VIEW_3D")
     kmi = km.keymap_items.new(
-        MY_ADDON_OT_space_evenly.bl_idname, type="E", value="PRESS", ctrl=True, shift=True, alt=True
+        GRAPPLER_ANIMATIONS_OT_space_evenly.bl_idname,
+        type="E",
+        value="PRESS",
+        ctrl=True,
+        shift=True,
+        alt=True,
     )
     lifecycle.track_keymap(km, kmi)
 

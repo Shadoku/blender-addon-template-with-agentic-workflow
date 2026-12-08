@@ -19,8 +19,8 @@ blender: /home/me/.cache/blender/5.2.3/blender
     BOOTSTRAP: Blender 5.2.3 LTS Python 3.13.13 background=True
     TESTS: 15 passed, 0 failed, 0 skipped
 [PASS] package (2.4s)
-    PACKAGE: my_addon installs, enables, disables cleanly and re-enables
-    PACKAGE: built dist/my_addon-0.1.0.zip (7005 bytes)
+    PACKAGE: grappler_animations installs, enables, disables cleanly and re-enables
+    PACKAGE: built dist/grappler_animations-0.1.0.zip (7005 bytes)
 
 CHECK: PASS
 ```
@@ -46,7 +46,7 @@ by `check.py` with Blender's bundled Python into `.blender-deps/`.
 
 ## What is in the box
 
-- `src/my_addon/`: a small but complete extension (manifest, PropertyGroup,
+- `src/grappler_animations/`: a small but complete extension (manifest, PropertyGroup,
   operator with undo, sidebar panel, preferences, a persistent handler, a keymap)
   that demonstrates the conventions. The maths lives in `core/`, which never
   imports `bpy` and is unit-tested in milliseconds.

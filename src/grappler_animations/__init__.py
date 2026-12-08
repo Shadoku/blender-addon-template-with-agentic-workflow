@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""My Addon: entry point.
+"""Grappler Animations: entry point.
 
 This module only wires things together. Rules and maths live in ``core/``
 (no bpy, unit-tested in milliseconds); Blender-facing code lives in the thin

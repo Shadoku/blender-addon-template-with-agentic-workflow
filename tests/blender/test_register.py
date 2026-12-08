@@ -27,7 +27,7 @@ def test_disable_then_enable_round_trip(addon) -> None:
         kc = bpy.context.window_manager.keyconfigs.addon
         if kc is not None and "3D View" in kc.keymaps:
             idnames = [kmi.idname for kmi in kc.keymaps["3D View"].keymap_items]
-            assert addon.operators.MY_ADDON_OT_space_evenly.bl_idname not in idnames, (
+            assert addon.operators.GRAPPLER_ANIMATIONS_OT_space_evenly.bl_idname not in idnames, (
                 "keymap item left behind"
             )
     finally:
@@ -35,7 +35,7 @@ def test_disable_then_enable_round_trip(addon) -> None:
 
     assert hasattr(bpy.types.Scene, scene_attr)
     assert handler in bpy.app.handlers.load_post
-    assert bpy.ops.my_addon.space_evenly.idname_py() == "my_addon.space_evenly"
+    assert bpy.ops.grappler_animations.space_evenly.idname_py() == "grappler_animations.space_evenly"
 
 
 def test_handler_is_persistent(addon) -> None:

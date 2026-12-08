@@ -18,7 +18,7 @@ if ADDON_MODULE is None:
 
 @pytest.fixture
 def addon() -> ModuleType:
-    """The live add-on package, e.g. ``addon.operators.MY_ADDON_OT_space_evenly``."""
+    """The live add-on package, e.g. ``addon.operators.GRAPPLER_ANIMATIONS_OT_space_evenly``."""
     return sys.modules[ADDON_MODULE]
 
 

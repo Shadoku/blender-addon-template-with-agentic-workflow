@@ -9,16 +9,16 @@ at least prove they run without raising.
 import bpy
 from bpy.types import Panel
 
-from .operators import MY_ADDON_OT_space_evenly
+from .operators import GRAPPLER_ANIMATIONS_OT_space_evenly
 from .properties import get_settings
 
 
-class MY_ADDON_PT_sidebar(Panel):
-    bl_idname = "MY_ADDON_PT_sidebar"
-    bl_label = "My Addon"
+class GRAPPLER_ANIMATIONS_PT_sidebar(Panel):
+    bl_idname = "GRAPPLER_ANIMATIONS_PT_sidebar"
+    bl_label = "Grappler Animations"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "My Addon"
+    bl_category = "Grappler Animations"
 
     def draw(self, context: bpy.types.Context) -> None:
         settings = get_settings(context)
@@ -26,7 +26,7 @@ class MY_ADDON_PT_sidebar(Panel):
         col = layout.column(align=True)
         col.prop(settings, "axis", expand=True)
         col.prop(settings, "gap")
-        layout.operator(MY_ADDON_OT_space_evenly.bl_idname, icon="ARROW_LEFTRIGHT")
+        layout.operator(GRAPPLER_ANIMATIONS_OT_space_evenly.bl_idname, icon="ARROW_LEFTRIGHT")
 
 
-CLASSES: tuple[type, ...] = (MY_ADDON_PT_sidebar,)
+CLASSES: tuple[type, ...] = (GRAPPLER_ANIMATIONS_PT_sidebar,)

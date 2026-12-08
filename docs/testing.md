@@ -45,11 +45,11 @@ def test_spaces_objects(addon, make_object):
     a = make_object("A", (5, 0, 0))
     b = make_object("B", (0, 0, 0))
     addon.properties.get_settings(bpy.context).gap = 2.0
-    assert bpy.ops.my_addon.space_evenly() == {"FINISHED"}
+    assert bpy.ops.grappler_animations.space_evenly() == {"FINISHED"}
     assert (a.location.x, b.location.x) == pytest.approx((2.0, 0.0))
 ```
 
-Test `poll()` with `bpy.ops.my_addon.space_evenly.poll()`. Messages passed to
+Test `poll()` with `bpy.ops.grappler_animations.space_evenly.poll()`. Messages passed to
 `self.report` are printed to stdout in background mode; assert on data, not on
 the message.
 
@@ -70,7 +70,7 @@ against the installed zip by diffing `dir(bpy.types)` before and after.
 ```python
 def test_panel_draws(addon, recording_layout):
     fake = type("P", (), {"layout": recording_layout})()
-    addon.ui.MY_ADDON_PT_sidebar.draw(fake, bpy.context)
+    addon.ui.GRAPPLER_ANIMATIONS_PT_sidebar.draw(fake, bpy.context)
     assert ("prop", ...) in ...  # see tests/blender/test_ui.py
 ```
 
@@ -109,7 +109,7 @@ blender -b --factory-startup --python-exit-code 1 --python tools/blender_bootstr
 # Unit tests
 PYTHONPATH=.blender-deps/py3.13 ~/.cache/blender/5.3.0/5.3/python/bin/python3.13 -m pytest tests/unit -q
 # Lint
-python3 tools/lint_addon.py src/my_addon
+python3 tools/lint_addon.py src/grappler_animations
 ```
 
 Set `BLENDER_USER_CONFIG` etc. yourself when running the bootstrap by hand, or

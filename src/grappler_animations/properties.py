@@ -3,7 +3,7 @@
 
 Define properties with annotations (``name: Type()``), never ``=``. Attach one
 PointerProperty to ``bpy.types.Scene`` after the group class is registered and
-delete it in unregister. Read values as attributes (``scene.my_addon.gap``);
+delete it in unregister. Read values as attributes (``scene.grappler_animations.gap``);
 dict access to bpy.props values stopped working in Blender 5.0.
 """
 
@@ -18,10 +18,10 @@ AXIS_ITEMS = (
 )
 
 # Attribute name on bpy.types.Scene. Keep it equal to the add-on id so it is unique.
-SCENE_ATTR = "my_addon"
+SCENE_ATTR = "grappler_animations"
 
 
-class MY_ADDON_Settings(PropertyGroup):
+class GRAPPLER_ANIMATIONS_Settings(PropertyGroup):
     axis: EnumProperty(
         name="Axis",
         description="Axis along which selected objects are spaced",
@@ -38,15 +38,15 @@ class MY_ADDON_Settings(PropertyGroup):
     )
 
 
-CLASSES: tuple[type, ...] = (MY_ADDON_Settings,)
+CLASSES: tuple[type, ...] = (GRAPPLER_ANIMATIONS_Settings,)
 
 
-def get_settings(context: bpy.types.Context) -> MY_ADDON_Settings:
+def get_settings(context: bpy.types.Context) -> GRAPPLER_ANIMATIONS_Settings:
     return getattr(context.scene, SCENE_ATTR)
 
 
 def register_scene_properties() -> None:
-    setattr(bpy.types.Scene, SCENE_ATTR, PointerProperty(type=MY_ADDON_Settings))
+    setattr(bpy.types.Scene, SCENE_ATTR, PointerProperty(type=GRAPPLER_ANIMATIONS_Settings))
 
 
 def unregister_scene_properties() -> None:
