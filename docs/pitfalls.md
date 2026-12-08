@@ -88,7 +88,7 @@ when the exit code is 0.
 
 `pip install foo` on the host does nothing for Blender's bundled Python, and
 installing into Blender's `site-packages` at runtime changes a shared
-installation for every add-on. Blender 4.5 bundles Python 3.11, 5.1+ bundles
+installation for every add-on. Blender 4.5 bundled Python 3.11; 5.1 and later (5.3 included) bundle
 3.13, so compiled wheels must match. Guardrails: dev tools go into
 `.blender-deps/pyX.Y` via Blender's own pip; runtime dependencies ship as
 `wheels = [...]` in the manifest (download them with

@@ -6,7 +6,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${BLENDER_VERSION:-$(cat "$ROOT/.blender-version" 2>/dev/null || echo 5.2.3)}"
+VERSION="${BLENDER_VERSION:-$(cat "$ROOT/.blender-version" 2>/dev/null || echo 5.3.0)}"
 CACHE="${BLENDER_CACHE_DIR:-$HOME/.cache/blender}"
 DEST="$CACHE/$VERSION"
 BIN="$DEST/blender"

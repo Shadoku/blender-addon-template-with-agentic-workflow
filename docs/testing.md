@@ -107,7 +107,7 @@ say "UI unverified" when reporting.
 # Blender tests with a filter and full output
 blender -b --factory-startup --python-exit-code 1 --python tools/blender_bootstrap.py -- --mode dev --filter poll --verbose
 # Unit tests
-PYTHONPATH=.blender-deps/py3.13 ~/.cache/blender/5.2.3/5.2/python/bin/python3.13 -m pytest tests/unit -q
+PYTHONPATH=.blender-deps/py3.13 ~/.cache/blender/5.3.0/5.3/python/bin/python3.13 -m pytest tests/unit -q
 # Lint
 python3 tools/lint_addon.py src/my_addon
 ```

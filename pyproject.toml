@@ -2,8 +2,8 @@
 
 [tool.ruff]
 line-length = 110
-# Blender 4.5 LTS bundles Python 3.11; stay compatible with it even when developing on 5.x.
-target-version = "py311"
+# Blender 5.3, the only version supported, bundles Python 3.13.
+target-version = "py313"
 extend-exclude = ["tests/lint_fixtures", ".blender-deps", "dist", "*.md"]
 
 [tool.ruff.lint]

@@ -10,8 +10,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Oldest supported LTS (manifest blender_version_min) and the pinned version in .blender-version.
-        blender: ["4.5.15", "5.2.3"]
+        # The pinned version in .blender-version, which is also the manifest's blender_version_min:
+        # the add-on supports Blender 5.3 only.
+        blender: ["5.3.0"]
     env:
       BLENDER_VERSION: ${{ matrix.blender }}
     steps:
@@ -38,7 +39,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload built extension
-        if: matrix.blender == '5.2.3'
+        if: matrix.blender == '5.3.0'
         uses: actions/upload-artifact@v4
         with:
           name: extension-zip

@@ -41,9 +41,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
-DEPS_ROOT = (
-    ROOT / ".blender-deps"
-)  # one sub-directory per bundled Python version (3.11 for 4.5, 3.13 for 5.2)
+DEPS_ROOT = ROOT / ".blender-deps"  # one sub-directory per bundled Python version (3.13 for Blender 5.3)
 REQUIREMENTS = ROOT / "tools" / "requirements-dev.txt"
 STAGES = ("lint", "unit", "blender", "package")
 STAGE_TIMEOUT = {"lint": 300, "unit": 300, "blender": 900, "package": 600}
@@ -71,7 +69,7 @@ SUMMARY_PREFIXES = ("TESTS:", "PACKAGE:", "LINT:", "BOOTSTRAP: Blender")
 # --------------------------------------------------------------------------- discovery
 def blender_version() -> str:
     f = ROOT / ".blender-version"
-    return f.read_text().strip() if f.exists() else "5.2.3"
+    return f.read_text().strip() if f.exists() else "5.3.0"
 
 
 def find_blender() -> str:
@@ -110,7 +108,7 @@ def addon_dir() -> Path:
 
 
 def deps_dir(python: str) -> Path:
-    """.blender-deps/pyX.Y for the given interpreter, so 4.5 (3.11) and 5.2 (3.13) can share a checkout."""
+    """.blender-deps/pyX.Y for the given interpreter, so Blender versions with different Pythons can share a checkout."""
     out = subprocess.run(
         [python, "-c", "import sys; print(f'py{sys.version_info[0]}.{sys.version_info[1]}')"],
         capture_output=True,

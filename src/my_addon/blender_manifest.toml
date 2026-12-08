@@ -8,8 +8,8 @@ tagline = "Template add-on with a headless test loop"
 maintainer = "Your Name <you@example.com>"
 type = "add-on"
 
-# Supported Blender range. 4.5 LTS and 5.2 LTS are what CI runs.
-blender_version_min = "4.5.0"
+# Supported Blender range: 5.3 only (what CI runs).
+blender_version_min = "5.3.0"
 
 # SPDX identifiers; add-ons that import bpy and are distributed must be GPL-compatible.
 license = ["SPDX:GPL-3.0-or-later"]
