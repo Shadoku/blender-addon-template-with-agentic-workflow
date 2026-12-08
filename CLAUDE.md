@@ -38,12 +38,18 @@ game's two tools as Godot subprocesses and reads the JSON object each prints as
 the last line of stdout (the engine's banner comes first):
 
 ```
-<godot> --headless --path <project> -s tools/check_animations.gd -- [--model <path>] --json
+<godot> --headless --path <project> -s tools/check_animations.gd -- [--model <path>] [--file <path>]... --json
 <godot> --headless --path <project> -s tools/make_clip.gd -- --source <file> --list --json
 <godot> --headless --path <project> -s tools/make_clip.gd -- --source <file> --clip <name>
     --bones arms[,legs] [--base <clip>] [--model <path>] [--method angles|reach] [--name <clip>]
     --out <file.glb> --json
 ```
+
+Export Clips verifies what it wrote with check_animations alone, where it was saved:
+with `--file <the export>` when that is outside the game's animations folder, without
+it when the folder already holds the file. The Check's `files` entry for the export
+(rig, clips, warning) is what make_clip's `--list` would say, read the way the game
+plays it, so Export runs no `--list`; Read Clips does.
 
 An error is `{"ok": false, "error": ...}` with exit code 1. Godot waits on a
 terminal's stdin, so every run has `stdin=subprocess.DEVNULL` and a timeout
@@ -149,7 +155,8 @@ src/grappler_animations/    the extension package (this is what gets zipped)
                             (parse_report: the last line's JSON), the paths (resolve_project,
                             resolve_godot, default_model, animations_folder, export_path,
                             same_folder) and the reports (check_messages, base_clip_names,
-                            source_clip_names, export_problems, clips_shadowed)
+                            source_clip_names; the export by the Check's files: export_file,
+                            export_problems, clips_shadowed, clips_replaced)
   core/view.py              check_animations' view as a camera: camera_from_view() (the
                             placement's inverse turned from glTF's axes to Blender's),
                             to_blender()

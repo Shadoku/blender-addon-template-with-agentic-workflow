@@ -32,6 +32,23 @@ def test_check_command_with_a_model() -> None:
     assert command[-3:] == ["--model", "/tmp/other.glb", "--json"]
 
 
+def test_check_command_layers_files_in_order_after_the_model() -> None:
+    command = tools.check_command(GODOT, PROJECT, model="/tmp/other.glb", files=["/out/a.glb", "/out/b.glb"])
+    assert command[7:] == [
+        "--model",
+        "/tmp/other.glb",
+        "--file",
+        "/out/a.glb",
+        "--file",
+        "/out/b.glb",
+        "--json",
+    ]
+
+
+def test_check_command_without_files_has_no_file_option() -> None:
+    assert "--file" not in tools.check_command(GODOT, PROJECT, files=[])
+
+
 def test_list_command() -> None:
     assert tools.list_command(GODOT, PROJECT, "/clips/source.glb") == [
         GODOT,
@@ -275,22 +292,73 @@ def test_source_clip_names() -> None:
     assert tools.source_clip_names(report) == ["Walk", "Jab"]
 
 
+FOLDER_EXPORT = "/p/game/base/models/player/animations/mine.glb"
+OUTSIDE_EXPORT = "/work/clips/mine.glb"
+LAYERED_REPORT = {
+    "files": [
+        {"file": "models/player/player.glb", "rig": "game", "clips": ["pose"], "warning": ""},
+        {"file": "models/player/animations/base.glb", "rig": "game", "clips": ["jab", "idle"], "warning": ""},
+        {
+            "file": "models/player/animations/mine.glb",
+            "rig": "game",
+            "clips": ["jab", "cross"],
+            "warning": "",
+        },
+        {"file": "models/player/animations/zz.glb", "rig": "game", "clips": ["cross"], "warning": ""},
+        {"file": OUTSIDE_EXPORT, "rig": "game", "clips": ["idle", "pose", "kick"], "warning": ""},
+    ],
+    "clips": {
+        "pose": OUTSIDE_EXPORT,
+        "jab": "models/player/animations/mine.glb",
+        "idle": OUTSIDE_EXPORT,
+        "cross": "models/player/animations/zz.glb",
+        "kick": OUTSIDE_EXPORT,
+    },
+}
+
+
+def test_export_file_is_the_path_given_else_the_folders_file_of_its_name() -> None:
+    assert tools.export_file(LAYERED_REPORT, OUTSIDE_EXPORT) == OUTSIDE_EXPORT
+    assert tools.export_file(LAYERED_REPORT, FOLDER_EXPORT) == "models/player/animations/mine.glb"
+    assert tools.export_file(LAYERED_REPORT, "/elsewhere/none.glb") == ""
+
+
 def test_export_problems_none_when_every_clip_reads_back_in_the_games_rig() -> None:
-    listing = {"ok": True, "rig": "game", "clips": [{"name": "jab"}, {"name": "cross"}]}
-    assert tools.export_problems(listing, ["jab", "cross"]) == []
+    assert tools.export_problems(LAYERED_REPORT, OUTSIDE_EXPORT, ["idle", "kick"]) == []
+    assert tools.export_problems(LAYERED_REPORT, FOLDER_EXPORT, ["jab", "cross"]) == []
 
 
 def test_export_problems_names_a_missing_clip_and_another_rig() -> None:
-    listing = {"ok": True, "rig": "mixamo", "clips": [{"name": "jab"}]}
-    problems = tools.export_problems(listing, ["jab", "cross"])
+    report = {"files": [{"file": OUTSIDE_EXPORT, "rig": "mixamo", "clips": ["jab"], "warning": ""}]}
+    problems = tools.export_problems(report, OUTSIDE_EXPORT, ["jab", "cross"])
     assert any("cross" in p for p in problems)
     assert any("mixamo" in p for p in problems)
 
 
+def test_export_problems_names_the_games_warning_about_the_file() -> None:
+    warning = f"{OUTSIDE_EXPORT}: no skeleton, so its clips are left out"
+    report = {"files": [{"file": OUTSIDE_EXPORT, "rig": "", "clips": [], "warning": warning}]}
+    assert warning in tools.export_problems(report, OUTSIDE_EXPORT, ["jab"])
+
+
+def test_export_problems_when_the_check_does_not_list_the_export() -> None:
+    problems = tools.export_problems(LAYERED_REPORT, "/elsewhere/none.glb", ["jab"])
+    assert problems and "none.glb" in problems[0]
+
+
 def test_clips_shadowed_names_clips_another_file_plays() -> None:
-    report = {
-        "clips": {"jab": "models/player/animations/zz.glb", "cross": "models/player/animations/mine.glb"}
+    assert tools.clips_shadowed(LAYERED_REPORT, FOLDER_EXPORT, ["jab", "cross"]) == {
+        "cross": "models/player/animations/zz.glb"
     }
-    assert tools.clips_shadowed(
-        report, "/p/game/base/models/player/animations/mine.glb", ["jab", "cross"]
-    ) == {"jab": "models/player/animations/zz.glb"}
+    assert tools.clips_shadowed(LAYERED_REPORT, OUTSIDE_EXPORT, ["idle", "pose", "kick"]) == {}
+
+
+def test_clips_replaced_names_the_file_each_was_played_from() -> None:
+    assert tools.clips_replaced(LAYERED_REPORT, OUTSIDE_EXPORT, ["idle", "pose", "kick"]) == {
+        "idle": "models/player/animations/base.glb",
+        "pose": "models/player/player.glb",
+    }
+    # Only files before the export count: zz.glb's cross comes after mine.glb.
+    assert tools.clips_replaced(LAYERED_REPORT, FOLDER_EXPORT, ["jab", "cross"]) == {
+        "jab": "models/player/animations/base.glb"
+    }

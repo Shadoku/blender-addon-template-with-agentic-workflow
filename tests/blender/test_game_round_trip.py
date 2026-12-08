@@ -14,12 +14,11 @@ from pathlib import Path
 
 import bpy
 import pytest
-from glb_reader import glb_json, quaternion_angle, rotation_keys
+from glb_reader import quaternion_angle, rotation_keys
 
 PROJECT = os.path.expanduser(os.environ.get("GRAPPLER_PROJECT", ""))
 GODOT = os.path.expanduser(os.environ.get("GODOT", ""))
 SOURCE = os.path.join(PROJECT, "game", "base", "models", "player", "animations", "base.glb")
-MODEL = os.path.join(PROJECT, "game", "base", "models", "player", "player.glb")
 CLIP = "Punch_Jab"
 BASE = "swing_idle"
 # The trial found the game reads a Blender export back within 0.0001 degrees.
@@ -138,6 +137,7 @@ def test_bring_in_twice_keeps_the_first_under_another_name(addon) -> None:
 def test_export_reads_back_in_the_game_with_the_same_keys(addon, tools, tmp_path: Path) -> None:
     rig = set_up(addon)
     action = bring_in(addon)
+    before = run(tools, tools.check_command(GODOT, PROJECT))
     exported = tmp_path / "export" / "round_trip.glb"
     exported.parent.mkdir()
     bpy.ops.object.mode_set(mode="POSE")  # an animator exports from pose mode
@@ -151,10 +151,25 @@ def test_export_reads_back_in_the_game_with_the_same_keys(addon, tools, tmp_path
     assert rig.mode == "POSE"
     bpy.ops.object.mode_set(mode="OBJECT")
 
-    # The game reads the export as its own rig, the clip there, with no warning (a warning
-    # about a source file makes make_clip refuse it).
+    # The operator ran the game's Check with the export, saved outside the animations folder,
+    # layered after the folder's files (--file): the game reads it as its own rig, with no
+    # warning about it and none new, and would play the clip from it, replacing the shipped one.
+    report = run(tools, tools.check_command(GODOT, PROJECT, files=[str(exported)]))
+    assert report["files"][-1] == {"file": str(exported), "rig": "game", "clips": [CLIP], "warning": ""}
+    assert report["clips"][CLIP] == str(exported)
+    assert report["problems"] == before["problems"] and report["warnings"] == before["warnings"]
+    assert tools.export_problems(report, str(exported), [CLIP]) == []
+    shipped = before["clips"][CLIP]
+    assert tools.clips_replaced(report, str(exported), [CLIP]) == {CLIP: shipped}
+    settings = addon.properties.get_settings(bpy.context)
+    messages = [(m.level, m.text) for m in settings.messages]
+    assert messages[: len(tools.check_messages(report))] == tools.check_messages(report)
+    added = [m for m in messages[len(tools.check_messages(report)) :] if m[0] != "INFO"]
+    assert added == [("WARNING", f"in the game this export's {CLIP} would replace the one from {shipped}")]
+    assert [item.name for item in settings.base_clips] == tools.base_clip_names(before), (
+        "a clip saved outside the folder is not one the game plays"
+    )
     listing = run(tools, tools.list_command(GODOT, PROJECT, str(exported)))
-    assert tools.export_problems(listing, [CLIP]) == []
     assert [c["name"] for c in listing["clips"]] == [CLIP]
 
     # The clip as brought in: the same make_clip run the operator made.
@@ -198,16 +213,12 @@ def test_export_reads_back_in_the_game_with_the_same_keys(addon, tools, tmp_path
         )
     game_original = rotation_keys(read_original)[CLIP]
     game_export = rotation_keys(read_export)[CLIP]
-    # A bone the clip leaves at its rest has no track in the clip tool's file, but a channel in
-    # Blender's (it writes every bone); the game keeps that channel as a track when float rounding
-    # puts it a hair off the rest. Such a track must hold the model's rest turn: the same pose.
-    rests = {
-        node.get("name"): tuple(node.get("rotation", (0.0, 0.0, 0.0, 1.0)))
-        for node in glb_json(MODEL)["nodes"]
-    }
-    for bone in set(game_original) | set(game_export):
-        keys = game_original.get(bone) or [rests[bone]] * len(game_export[bone])
-        other = game_export.get(bone) or [rests[bone]] * len(keys)
-        assert len(other) == len(keys), bone
-        worst = max(quaternion_angle(a, b) for a, b in zip(keys, other, strict=True))
+    # The game drops a track within 1e-5 rad of the rest at every key, so the channels Blender
+    # writes for every bone, a hair off the rest by float rounding, give no track: the export
+    # read back carries exactly the brought-in clip's tracks.
+    assert sorted(set(game_export) - set(game_original)) == [], "tracks the brought-in clip lacks"
+    for bone, keys in game_original.items():
+        assert bone in game_export, f"{bone} lost as the game reads it"
+        assert len(game_export[bone]) == len(keys), bone
+        worst = max(quaternion_angle(a, b) for a, b in zip(keys, game_export[bone], strict=True))
         assert worst < MOST_DEGREES, f"{bone} differs by {worst} degrees as the game reads it"

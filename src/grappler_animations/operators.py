@@ -389,7 +389,9 @@ class GRAPPLER_ANIMATIONS_OT_bring_in_clip(Operator):
 class GRAPPLER_ANIMATIONS_OT_export_clips(Operator):
     bl_idname = "grappler_animations.export_clips"
     bl_label = "Export Clips"
-    bl_description = "Write the chosen actions as clips to one GLB, then read it back with the game's tools"
+    bl_description = (
+        "Write the chosen actions as clips to one GLB, then run the game's Check on it where it was saved"
+    )
     bl_options = {"REGISTER", "UNDO"}
 
     project: _project_property()
@@ -413,20 +415,28 @@ class GRAPPLER_ANIMATIONS_OT_export_clips(Operator):
             path = godot_tools.export_path(folder, option(self, settings, "file_name", "export_file"))
             names = [action.name for action in actions]
             export_actions(context, armature, actions, path)
-            listing = godot_tools.run_tool(godot_tools.list_command(godot, project, path), project)
-            problems = godot_tools.export_problems(listing, names)
+            # The game's Check on the export where it was saved: a file of the animations folder
+            # is already among its files; one saved elsewhere is layered after them with --file.
+            in_folder = godot_tools.same_folder(folder, godot_tools.animations_folder(project))
+            extra = [] if in_folder else [path]
+            report = godot_tools.run_tool(godot_tools.check_command(godot, project, files=extra), project)
+            problems = godot_tools.export_problems(report, path, names)
             if problems:
                 raise ToolError(f"wrote {path}, but the game reads it wrong: {'; '.join(problems)}")
-            messages = [
-                ("INFO", f"{os.path.basename(path)} reads back as the game's rig: {', '.join(names)}")
-            ]
-            if godot_tools.same_folder(folder, godot_tools.animations_folder(project)):
-                report = godot_tools.run_tool(godot_tools.check_command(godot, project), project)
+            if in_folder:
                 store_check(settings, report)
-                messages = godot_tools.check_messages(report) + messages
-                for clip, other in godot_tools.clips_shadowed(report, path, names).items():
+            messages = godot_tools.check_messages(report)
+            messages.append(
+                ("INFO", f"{os.path.basename(path)} reads back as the game's rig: {', '.join(names)}")
+            )
+            for clip, other in godot_tools.clips_shadowed(report, path, names).items():
+                messages.append(
+                    ("WARNING", f"the game plays {clip} from {other or 'no file'}, not this export")
+                )
+            if not in_folder:
+                for clip, other in godot_tools.clips_replaced(report, path, names).items():
                     messages.append(
-                        ("WARNING", f"the game plays {clip} from {other or 'no file'}, not this export")
+                        ("WARNING", f"in the game this export's {clip} would replace the one from {other}")
                     )
             set_messages(settings, messages)
         except ToolError as error:

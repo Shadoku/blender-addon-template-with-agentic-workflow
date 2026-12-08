@@ -39,10 +39,13 @@ The panel is in the 3D view's sidebar (N), tab **Grappler**.
 3. Tweak the action in Blender.
 4. **Export**: tick the actions to write (none ticked: the active one), give a
    **File name**, and press **Export Clips**. The GLB goes to the project's
-   `game/base/models/player/animations/` unless **Folder** names another. It is
-   read back with the game's tools at once, and the panel lists what the game
-   reports (with the game's full check when the export is in its animations
-   folder, including a clip another file replaces).
+   `game/base/models/player/animations/` unless **Folder** names another. The
+   game's Check runs on it at once wherever it was saved (saved elsewhere, it is
+   layered after the animations folder's files, as if it were a later file there),
+   and the panel lists the Check's problems and warnings, refuses an export the
+   game reads wrong (a warning about the file, another rig, a clip missing), and
+   warns about each exported clip a later file replaces and, for an export saved
+   elsewhere, each of the game's clips it would replace and the file it is from.
 5. **Check** loads the model and its animations folder as the game does and lists
    its problems and warnings.
 

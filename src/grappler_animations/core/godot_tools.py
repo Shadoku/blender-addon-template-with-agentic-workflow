@@ -6,7 +6,8 @@ looking and tweaking), so the add-on never reads or writes a key itself. It buil
 the command lines here, runs them, and reads the one JSON object each tool prints
 as the last line of its output (the engine prints a banner first):
 
-    <godot> --headless --path <project> -s tools/check_animations.gd -- [--model <path>] --json
+    <godot> --headless --path <project> -s tools/check_animations.gd -- [--model <path>]
+        [--file <path>]... --json
     <godot> --headless --path <project> -s tools/make_clip.gd -- --source <file> --list --json
     <godot> --headless --path <project> -s tools/make_clip.gd -- --source <file> --clip <name>
         --bones <set>[,<set>] [--base <clip>] [--model <path>] [--method angles|reach]
@@ -39,10 +40,14 @@ class ToolError(Exception):
 
 
 # --------------------------------------------------------------------------- commands
-def check_command(godot: str, project: str, model: str = "") -> list[str]:
+def check_command(godot: str, project: str, model: str = "", files: Iterable[str] = ()) -> list[str]:
+    """check_animations on the model and the game's animations folder, each of ``files``
+    layered after the folder's in order, as if it were a later file there."""
     command = _script(godot, project, CHECK_SCRIPT)
     if model:
         command += ["--model", model]
+    for path in files:
+        command += ["--file", path]
     return [*command, "--json"]
 
 
@@ -216,14 +221,36 @@ def source_clip_names(report: dict) -> list[str]:
     return [str(clip["name"]) for clip in report.get("clips", [])]
 
 
-def export_problems(listing: dict, expected: Iterable[str]) -> list[str]:
-    """What is wrong with an export, by make_clip's ``--list`` of it: it must read as the
-    game's own rig and hold every clip exported."""
+def export_file(report: dict, export: str) -> str:
+    """How check_animations names the export among its ``files``: the path itself when the
+    export was handed to it with ``--file``, else the file whose path (a game path, as the
+    animations folder's files are named) ends the export's; empty when it lists neither."""
+    exact = os.path.normpath(export)
+    files = [str(entry.get("file", "")) for entry in report.get("files", []) if entry.get("file")]
+    for path in files:
+        if os.path.normpath(path) == exact:
+            return path
+    for path in reversed(files):
+        if not os.path.isabs(path) and exact.endswith(os.sep + os.path.normpath(path)):
+            return path
+    return ""
+
+
+def export_problems(report: dict, export: str, expected: Iterable[str]) -> list[str]:
+    """What is wrong with an export, by check_animations' entry for it: the game must read
+    it (no warning) as its own rig, holding every clip exported."""
+    name = export_file(report, export)
+    entries = [entry for entry in report.get("files", []) if entry.get("file") == name]
+    if not name or not entries:
+        return [f"the game's check does not list {Path(export).name} among its files"]
+    entry = entries[-1]
     problems = []
-    if listing.get("rig") != GAME_RIG:
-        problems.append(f"the export reads as the rig {listing.get('rig')!r}, not the game's")
-    found = set(source_clip_names(listing))
-    missing = [name for name in expected if name not in found]
+    if entry.get("warning"):
+        problems.append(str(entry["warning"]))
+    if entry.get("rig") != GAME_RIG:
+        problems.append(f"the export reads as the rig {entry.get('rig')!r}, not the game's")
+    found = {str(clip) for clip in entry.get("clips", [])}
+    missing = [clip for clip in expected if clip not in found]
     if missing:
         problems.append(f"the export does not hold the clips {', '.join(missing)}")
     return problems
@@ -232,8 +259,20 @@ def export_problems(listing: dict, expected: Iterable[str]) -> list[str]:
 def clips_shadowed(report: dict, export: str, names: Iterable[str]) -> dict[str, str]:
     """The exported clips the game plays from another file (a later file's clip of the
     same name replaces an earlier one), by check_animations' ``clips``: name -> file."""
-    file_name = Path(export).name
+    name = export_file(report, export)
     played = report.get("clips", {})
-    return {
-        name: str(played.get(name, "")) for name in names if Path(str(played.get(name, ""))).name != file_name
-    }
+    return {clip: str(played.get(clip, "")) for clip in names if not name or played.get(clip) != name}
+
+
+def clips_replaced(report: dict, export: str, names: Iterable[str]) -> dict[str, str]:
+    """The game's clips the export replaces: each exported clip that a file before the
+    export in check_animations' ``files`` (the model or the animations folder) holds,
+    name -> the last such file, the one it was played from."""
+    name = export_file(report, export)
+    earlier: dict[str, str] = {}
+    for entry in report.get("files", []):
+        if entry.get("file") == name:
+            break
+        for clip in entry.get("clips", []):
+            earlier[str(clip)] = str(entry.get("file", ""))
+    return {clip: earlier[clip] for clip in names if clip in earlier}
