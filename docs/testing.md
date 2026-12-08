@@ -32,8 +32,10 @@ read or write your real preferences.
   It deliberately does not reload a file: `read_homefile` /
   `read_factory_settings` re-sync enabled add-ons from preferences and can
   silently drop a session-enabled add-on.
-- `make_object(name, location=(0,0,0), select=True)`: an empty in the scene
-  collection.
+- `make_armature(name, bones)`: an armature with a chain of bones, linked to the
+  scene and active.
+- `make_bone_action(armature, name, bone)`: an action that turns one pose bone
+  over frames 0 to 10, assigned to the armature.
 - `recording_layout`: records every `UILayout` call so `draw()` can be executed.
 
 ## Patterns
@@ -41,17 +43,32 @@ read or write your real preferences.
 ### Operators
 
 ```python
-def test_spaces_objects(addon, make_object):
-    a = make_object("A", (5, 0, 0))
-    b = make_object("B", (0, 0, 0))
-    addon.properties.get_settings(bpy.context).gap = 2.0
-    assert bpy.ops.grappler_animations.space_evenly() == {"FINISHED"}
-    assert (a.location.x, b.location.x) == pytest.approx((2.0, 0.0))
+def test_bring_in(addon):
+    assert bpy.ops.grappler_animations.set_up_scene(project=PROJECT, godot=GODOT) == {"FINISHED"}
+    rig = bpy.data.objects[addon.properties.get_settings(bpy.context).armature]
+    assert rig.type == "ARMATURE"
 ```
 
-Test `poll()` with `bpy.ops.grappler_animations.space_evenly.poll()`. Messages passed to
-`self.report` are printed to stdout in background mode; assert on data, not on
-the message.
+Messages passed to `self.report` are printed to stdout in background mode;
+assert on data, not on the message. An `ERROR` report prints `Error: ...`,
+which `check.py` counts as an engine error, and makes `bpy.ops` raise
+`RuntimeError`: test an operator's error paths through the functions it calls
+(`operators.tool_paths`, `operators.chosen_actions`, core) instead.
+
+### Tests that need the game
+
+`tests/blender/test_game_round_trip.py` runs the operators against the game's
+checkout and its tools. It reads `GRAPPLER_PROJECT` (the game's project folder)
+and `GODOT` (a Godot binary) from the environment, which `check.py` passes
+through to Blender, and skips every test when either is missing, so the check
+and CI pass without the game:
+
+```bash
+GRAPPLER_PROJECT=~/grappler GODOT=~/.cache/godot/4.7.2-stable/godot python3 tools/check.py
+```
+
+They write only to temporary folders, never into the game's checkout, and read
+the model and clips from it: no model or animation file is committed here.
 
 ### Properties
 
@@ -61,8 +78,8 @@ Read as attributes. Expect clamping (`min=0.0` turns `-5` into `0`) and a
 ### Registration
 
 `test_register.py` disables and re-enables the add-on within the session and
-asserts that every class, the Scene property, the handler and the keymap item
-are gone in between. The `package` stage repeats a generic version of this
+asserts that every class and the Scene and Action properties are gone in
+between. The `package` stage repeats a generic version of this
 against the installed zip by diffing `dir(bpy.types)` before and after.
 
 ### UI

@@ -1,7 +1,10 @@
-# Blender add-on template (Blender 4.5 LTS – 5.2 LTS, extensions system)
+# Grappler Animations (a Blender 5.3 extension)
 
-Blender extension set up for AI-assisted development: every change is verified
-by `python3 tools/check.py`, which runs headless without opening Blender's UI.
+A Blender extension that prepares the player's animation clips for the Grappler
+game (a Godot project in its own repository). It is the "Blender extension" of the
+game's `docs/animation-workflow-plan.md`, built from the template this repository
+was, and keeps its loop: every change is verified by `python3 tools/check.py`,
+which runs headless without opening Blender's UI.
 Trust its output over your own reasoning about whether code works. Blender's
 Python API has changed in every release since 2.80; what you remember may be
 outdated, what the check reports is current.
@@ -12,20 +15,43 @@ outdated, what the check reports is current.
 |---|---|
 | Everything (lint, unit, blender, package) | `python3 tools/check.py` |
 | Only the Blender tests | `python3 tools/check.py --only blender` |
-| One test file or method (pytest `-k`) | `python3 tools/check.py --only blender --filter=space_evenly` |
+| One test file or method (pytest `-k`) | `python3 tools/check.py --only blender --filter=round_trip` |
+| Everything, with the tests that need the game | `GRAPPLER_PROJECT=<game checkout> GODOT=<godot binary> python3 tools/check.py` |
 | Fastest loop (pure logic only) | `python3 tools/check.py --only unit` |
 | Full tool output | `python3 tools/check.py --verbose` |
 | Install Blender + dev deps only | `python3 tools/check.py --setup` |
 | Build the installable zip | `python3 tools/check.py --only package --keep-dist` (writes `dist/`) |
-| Rename the template into your add-on | `python3 tools/new_addon.py --id cool_tools --name "Cool Tools" --tagline "..." --maintainer "Name <mail>"` |
 | Run Blender with the add-on for a manual look (needs a display) | `blender --python-expr "import bpy;bpy.ops.preferences.extension_repo_add(...)` is clumsy; install `dist/*.zip` via Preferences > Get Extensions > Install from Disk instead |
 
 `check.py` finds Blender via `$BLENDER`, then `blender` on PATH, then
 `~/.cache/blender/<version>/blender` (installed by `tools/install_blender.sh`,
 which the Claude Code session hook and CI both use). The pinned version is in
-`.blender-version`; CI also runs the oldest supported LTS (`blender_version_min`
-in the manifest). Dev dependencies (pytest, ruff) are installed with Blender's
+`.blender-version` (5.3.0, also the manifest's `blender_version_min`: the add-on
+supports Blender 5.3 only, and CI runs that). Dev dependencies (pytest, ruff) are installed with Blender's
 bundled pip into `.blender-deps/pyX.Y/`; never `pip install` anything else.
+
+## The rule: the game converts, the add-on runs its tools
+
+The game's code does every conversion (retargeting, cutting a clip to bone sets,
+the view's numbers). The add-on never reads or writes a key itself: it runs the
+game's two tools as Godot subprocesses and reads the JSON object each prints as
+the last line of stdout (the engine's banner comes first):
+
+```
+<godot> --headless --path <project> -s tools/check_animations.gd -- [--model <path>] --json
+<godot> --headless --path <project> -s tools/make_clip.gd -- --source <file> --list --json
+<godot> --headless --path <project> -s tools/make_clip.gd -- --source <file> --clip <name>
+    --bones arms[,legs] [--base <clip>] [--model <path>] [--method angles|reach] [--name <clip>]
+    --out <file.glb> --json
+```
+
+An error is `{"ok": false, "error": ...}` with exit code 1. Godot waits on a
+terminal's stdin, so every run has `stdin=subprocess.DEVNULL` and a timeout
+(`core/godot_tools.run_tool`). Command lines, reports, paths and the view's axes
+(glTF's Y up and +Z facing to Blender's Z up) live in `core/`; when the game's
+tools change their keys, change `core/godot_tools.py` and its tests. Never commit
+a model or animation file, from the game or anywhere else: tests read the game's
+files from its checkout.
 
 ## The development loop
 
@@ -68,17 +94,24 @@ Never say a change works without a passing check. If you cannot run Blender
 ## Writing tests
 
 - `tests/unit/test_*.py`: plain pytest. Import `core/` modules by file path with
-  `load_core_module("name")` (see `test_spacing.py`), never through `bpy`.
+  `load_core_module("name")` from `tests/unit/helpers.py`, never through `bpy`.
 - `tests/blender/test_*.py`: pytest running inside Blender with the add-on
   already enabled. Fixtures from `conftest.py`:
-  - `addon`: the live package (`addon.operators.GRAPPLER_ANIMATIONS_OT_space_evenly`).
+  - `addon`: the live package (`addon.operators.GRAPPLER_ANIMATIONS_OT_check`).
     Never hard-code `bl_ext.dev.grappler_animations`; read `ADDON_MODULE` from the environment.
   - `clean_scene` (autouse): wipes datablocks and resets the add-on's settings
     between tests without reloading a file.
-  - `make_object(name, location, select)`: an empty linked to the scene collection.
+  - `make_armature(name, bones)`, `make_bone_action(armature, name, bone)`: an
+    armature with a chain of bones, and an action turning one of them.
   - `recording_layout`: a fake `UILayout` so `Panel.draw()` can be executed.
-- Call operators as `bpy.ops.grappler_animations.space_evenly()` and assert on
-  `{"FINISHED"}` plus the resulting data. Check `poll()` separately.
+- Call operators as `bpy.ops.grappler_animations.check(project=..., godot=...)` and
+  assert on `{"FINISHED"}` plus the resulting data. An `ERROR` report prints
+  `Error: ...` (an engine error to `check.py`) and raises: test error paths through
+  the functions the operator calls.
+- `tests/blender/test_game_round_trip.py` needs the game: `GRAPPLER_PROJECT` (its
+  checkout) and `GODOT` (a binary), passed through `check.py` to Blender; without
+  them its tests skip. It writes only to temporary folders, never into the game's
+  checkout. Run it before reporting a change to the operators or `core/`.
 - Any `Traceback`, RNA `Error:` or `register_class` warning printed during a test
   fails that test even when its assertions pass.
 - Headless mode has no window: `draw()` is never invoked by Blender, `bpy.ops.view3d.*`
@@ -106,33 +139,48 @@ Never say a change works without a passing check. If you cannot run Blender
 ## Layout
 
 ```
-.blender-version            pinned Blender used by check.py, CI and the session hook
-src/<id>/                   the extension package (this is what gets zipped)
-  blender_manifest.toml     id, version, blender_version_min, license, permissions
+.blender-version            pinned Blender (5.3.0) used by check.py, CI and the session hook
+src/grappler_animations/    the extension package (this is what gets zipped)
+  blender_manifest.toml     id, version, blender_version_min 5.3.0, license, permissions (files)
   __init__.py               register()/unregister(): ordered CLASSES tuple only
-  core/                     pure Python logic; no bpy allowed
-  operators.py              thin operators + keymaps
-  properties.py             PropertyGroup + the one PointerProperty on Scene
-  ui.py                     panels/menus, draw() only
-  preferences.py            AddonPreferences keyed by __package__
-  handlers.py / lifecycle.py   persistent handlers and the cleanup registry
-tests/unit/                 pytest, plain Python
-tests/blender/              pytest inside headless Blender
+  core/godot_tools.py       the game's tools: command lines (check_command, list_command,
+                            make_clip_command, bones_argument; BONE_SETS, METHODS), running
+                            (run_tool: stdin closed, a timeout, ToolError) and reading
+                            (parse_report: the last line's JSON), the paths (resolve_project,
+                            resolve_godot, default_model, animations_folder, export_path,
+                            same_folder) and the reports (check_messages, base_clip_names,
+                            source_clip_names, export_problems, clips_shadowed)
+  core/view.py              check_animations' view as a camera: camera_from_view() (the
+                            placement's inverse turned from glTF's axes to Blender's),
+                            to_blender()
+  operators.py              the five operators (set_up_scene, read_clips, bring_in_clip,
+                            export_clips, check) and their Blender steps: tool_paths,
+                            import_glb, remove_objects, armature_actions, chosen_actions,
+                            export_actions (a scene of its own, EXPORT_SETTINGS), place_camera
+  properties.py             the panel's settings (a PropertyGroup on Scene) and the export
+                            choice on bpy.types.Action
+  ui.py                     the sidebar panel (View3D > Sidebar > Grappler), draw() only
+  preferences.py            the game's project folder and the Godot binary, keyed by __package__
+  lifecycle.py              the cleanup registry for handlers, timers and keymaps (none yet)
+tests/unit/                 pytest, plain Python: core/ (helpers.py loads a core module by path)
+tests/blender/              pytest inside headless Blender; test_game_round_trip.py needs the
+                            game (GRAPPLER_PROJECT, GODOT) and skips without it; glb_reader.py
+                            reads a GLB's rotation keys for it
 tests/lint_fixtures/        one file per lint rule; each must fail that rule
 tools/check.py              the one command to verify the project
 tools/blender_bootstrap.py  runs inside Blender: isolate prefs, mount src/ as a repo, run pytest
 tools/lint_addon.py         Blender-specific static rules (BA001-BA013)
 tools/install_blender.sh    downloads the pinned Blender into ~/.cache/blender
-tools/new_addon.py          renames the template into your add-on
+tools/new_addon.py          renamed the template into this add-on (run once; kept with the tooling)
 docs/pitfalls.md            why each rule and convention exists, with sources
 docs/testing.md             what headless Blender can and cannot verify
-.github/workflows/          ci.yml (4.5 LTS + 5.2 LTS matrix), release.yml (zip on tag)
+.github/workflows/          ci.yml (Blender 5.3.0, without the game), release.yml (zip on tag)
 ```
 
 ## Conventions
 
-- Python 3.11 compatible (Blender 4.5 LTS); ruff enforces style with
-  `target-version = "py311"`. Type hints on public functions.
+- Python 3.13 (Blender 5.3's); ruff enforces style with `target-version = "py313"`.
+  Type hints on public functions.
 - Blender class names: `<ID>_OT_name`, `<ID>_PT_name`, `<ID>_MT_name`, where
   `<ID>` is the add-on id upper-cased. Operator `bl_idname`: `<id>.name`.
 - Relative imports only inside the package. `__package__` for preferences.
